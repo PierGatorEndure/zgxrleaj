@@ -3,10 +3,230 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:MorphoLiquidator"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:vm="clr-namespace:MorphoLiquidator.ViewModels"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="Morpho Liquidator" Height="760" Width="1240" MinHeight="600" MinWidth="940"
+        WindowStyle="None" ResizeMode="CanResize" Background="{StaticResource BgDeep}"
+        TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True"
+        FontFamily="{StaticResource UiFont}">
 
-    </Grid>
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" CornerRadius="0"
+                            GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- Sidebar nav item -->
+        <DataTemplate x:Key="NavTemplate" DataType="{x:Type vm:NavItemViewModel}">
+            <Button Margin="10,2" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding Key}" Cursor="Hand" Focusable="False">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="bg" Background="Transparent" CornerRadius="10" Height="44" />
+                            <Border x:Name="bar" Width="3" Height="20" CornerRadius="2" HorizontalAlignment="Left"
+                                    Margin="0,0,0,0" Background="{StaticResource Accent}" Visibility="Collapsed" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0">
+                                <TextBlock x:Name="glyph" Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                                           Width="24" TextAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextMuted}" />
+                                <TextBlock x:Name="label" Text="{Binding Label}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" FontSize="{StaticResource FontSizeBody}"
+                                           Foreground="{StaticResource TextSecondary}" />
+                            </StackPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{StaticResource SurfaceHover}" />
+                                <Setter TargetName="label" Property="Foreground" Value="{StaticResource TextPrimary}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{StaticResource SurfaceRaised}" />
+                                <Setter TargetName="bar" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="glyph" Property="Foreground" Value="{StaticResource Accent}" />
+                                <Setter TargetName="label" Property="Foreground" Value="{StaticResource TextPrimary}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                <Setter TargetName="label" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="glyph" Property="Margin" Value="0" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Border Background="{StaticResource BgBase}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ============ Sidebar ============ -->
+            <Border Grid.Column="0" Background="{StaticResource BgDeep}" BorderBrush="{StaticResource BorderSoft}"
+                    BorderThickness="0,0,1,0">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Width" Value="{StaticResource SidebarWidth}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                                <Setter Property="Width" Value="{StaticResource SidebarCollapsedWidth}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Logo -->
+                    <Grid Grid.Row="0" Height="{StaticResource TopbarHeight}" Margin="18,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource AccentGradient}">
+                                <TextBlock Text="{StaticResource IconLogo}" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center"
+                                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                                <TextBlock Text="Morpho" FontWeight="Bold" FontSize="15" />
+                                <TextBlock Text="Liquidator" Style="{StaticResource Muted}" FontSize="11" Margin="0,-2,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Nav -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding NavItems}" ItemTemplate="{StaticResource NavTemplate}" Margin="0,8" />
+                    </ScrollViewer>
+
+                    <!-- Footer / status -->
+                    <Border Grid.Row="2" BorderBrush="{StaticResource BorderSoft}" BorderThickness="0,1,0,0" Padding="14,12">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{StaticResource Success}" />
+                            <StackPanel Margin="10,0,0,0"
+                                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                                <TextBlock Text="Base · Mainnet" FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding ConnectionState}" Style="{StaticResource Muted}" FontSize="11" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ============ Main ============ -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Topbar -->
+                <Border Grid.Row="0" Height="{StaticResource TopbarHeight}" Background="{StaticResource BgBase}"
+                        BorderBrush="{StaticResource BorderSoft}" BorderThickness="0,0,0,1"
+                        MouseLeftButtonDown="OnDragMove">
+                    <Grid Margin="18,0,10,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- collapse toggle -->
+                        <Button Grid.Column="0" Style="{StaticResource IconButton}" Command="{Binding ToggleSidebarCommand}"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,10,0">
+                            <TextBlock Text="{StaticResource IconMenu}" FontFamily="Segoe MDL2 Assets" FontSize="16" />
+                        </Button>
+
+                        <!-- title -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentTitle}" Style="{StaticResource H3}" FontSize="17" />
+                            <TextBlock Text="{Binding CurrentSubtitle}" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,-1,0,0" />
+                        </StackPanel>
+
+                        <!-- right actions -->
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
+                                    shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                            <!-- search -->
+                            <Grid Width="230" Height="38" Margin="0,0,12,0">
+                                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Padding="34,9,12,9"
+                                         VerticalContentAlignment="Center" />
+                                <TextBlock Text="{StaticResource IconSearch}" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                                           Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                            </Grid>
+
+                            <!-- sync pill -->
+                            <Border Height="34" CornerRadius="17" Background="{StaticResource Surface}" BorderBrush="{StaticResource BorderSoft}"
+                                    BorderThickness="1" Padding="12,0" Margin="0,0,10,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Grid Width="14" Height="14" Margin="0,0,8,0">
+                                        <Ellipse Width="8" Height="8" Fill="{StaticResource Success}" />
+                                        <Ellipse Width="8" Height="8" Fill="{StaticResource Success}" Opacity="0.5">
+                                            <Ellipse.Triggers>
+                                                <EventTrigger RoutedEvent="Loaded">
+                                                    <BeginStoryboard>
+                                                        <Storyboard RepeatBehavior="Forever">
+                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.6" To="0" Duration="0:0:1.6" />
+                                                            <DoubleAnimation Storyboard.TargetProperty="Width" From="8" To="16" Duration="0:0:1.6" />
+                                                            <DoubleAnimation Storyboard.TargetProperty="Height" From="8" To="16" Duration="0:0:1.6" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </EventTrigger>
+                                            </Ellipse.Triggers>
+                                        </Ellipse>
+                                    </Grid>
+                                    <TextBlock Text="{Binding ConnectionState}" FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding LastUpdated, StringFormat='· {0}'}" Style="{StaticResource Muted}" Margin="6,0,0,0" FontSize="11" />
+                                </StackPanel>
+                            </Border>
+
+                            <Button Style="{StaticResource IconButton}" Command="{Binding RefreshAllCommand}" ToolTip="Refresh">
+                                <TextBlock Text="{StaticResource IconRefresh}" FontFamily="Segoe MDL2 Assets" FontSize="15" />
+                            </Button>
+
+                            <Grid Margin="2,0">
+                                <Button Style="{StaticResource IconButton}" Command="{Binding OpenNotificationsCommand}" ToolTip="Notifications">
+                                    <TextBlock Text="{StaticResource IconBell}" FontFamily="Segoe MDL2 Assets" FontSize="15" />
+                                </Button>
+                                <Border MinWidth="16" Height="16" CornerRadius="8" Background="{StaticResource Danger}" Padding="4,0"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+                                        Visibility="{Binding UnreadNotifications, Converter={StaticResource EmptyToVisibility}, ConverterParameter=Inverse}">
+                                    <TextBlock Text="{Binding UnreadNotifications}" FontSize="9" FontWeight="Bold" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+
+                            <Border Width="1" Height="24" Background="{StaticResource Border}" Margin="8,0" />
+
+                            <!-- window buttons -->
+                            <Button Style="{StaticResource IconButton}" Width="34" Height="34" Click="OnMinimize" ToolTip="Minimize">
+                                <TextBlock Text="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Width="34" Height="34" Click="OnMaximize" ToolTip="Maximize">
+                                <TextBlock Text="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="11" />
+                            </Button>
+                            <Button x:Name="CloseBtn" Style="{StaticResource IconButton}" Width="34" Height="34" Click="OnClose" ToolTip="Close">
+                                <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="12" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Content + toast host -->
+                <Grid Grid.Row="1">
+                    <ContentControl Content="{Binding CurrentPage}" />
+
+                    <ItemsControl ItemsSource="{Binding Toasts.Items}" ItemTemplate="{StaticResource ToastTemplate}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24"
+                                  Panel.ZIndex="1000" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>

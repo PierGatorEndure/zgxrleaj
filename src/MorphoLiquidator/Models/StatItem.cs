@@ -17,4 +17,6 @@ public class AnalyticsPoint
 {
     public string Label { get; init; } = "";
     public double Value { get; init; }
+    /// Value normalized against the series max (0..1), for bar heights.
+    public double Ratio { get; set; }
 }

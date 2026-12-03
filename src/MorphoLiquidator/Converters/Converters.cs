@@ -169,8 +169,13 @@ public sealed class FillStatusToBrush : IValueConverter
     public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 
-public sealed class BoolToDeltaBrush : IValueConverter
+public sealed class InverseBool : IValueConverter
 {
+    public object Convert(object value, Type t, object p, CultureInfo c) => !(value is bool b && b);
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+public sealed class BoolToDeltaBrush : IValueConverter{
     public object Convert(object value, Type t, object p, CultureInfo c) =>
         value is bool b && b ? Palette.Success : Palette.Danger;
     public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
@@ -205,4 +210,24 @@ public sealed class PercentWidth : IMultiValueConverter
         return Math.Max(0, pct * width);
     }
     public object[] ConvertBack(object value, Type[] t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+/// ratio (0..1) -> star GridLength, for proportional stacked bars.
+public sealed class RatioToGridLength : IValueConverter
+{
+    public object Convert(object value, Type t, object p, CultureInfo c) =>
+        new GridLength(Math.Max(0.0001, System.Convert.ToDouble(value)), GridUnitType.Star);
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+/// ratio (0..1) * parameter(max px) -> pixel height for bar charts.
+public sealed class RatioToHeight : IValueConverter
+{
+    public object Convert(object value, Type t, object p, CultureInfo c)
+    {
+        var ratio = System.Convert.ToDouble(value);
+        var max = double.TryParse(p as string, NumberStyles.Any, CultureInfo.InvariantCulture, out var m) ? m : 100;
+        return Math.Max(2, ratio * max);
+    }
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }

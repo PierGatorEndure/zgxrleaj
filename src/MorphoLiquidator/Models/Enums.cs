@@ -28,5 +28,24 @@ public enum PageKey
     Markets,
     Activity,
     Analytics,
+    Alerts,
+    Execution,
+    System,
+    MarketDetail,
     Settings
+}
+
+public enum AlertSeverity
+{
+    Info,
+    Warning,
+    Critical
+}
+
+public enum LogLevel
+{
+    Debug,
+    Info,
+    Warn,
+    Error
 }

@@ -19,6 +19,10 @@
     <conv:SignedToBrush x:Key="SignedToBrush" />
     <conv:FillStatusToBrush x:Key="FillStatusToBrush" />
     <conv:FillStatusToText x:Key="FillStatusToText" />
+    <conv:SeverityToBrush x:Key="SeverityToBrush" />
+    <conv:SeverityToSoftBrush x:Key="SeverityToSoftBrush" />
+    <conv:SeverityToGlyph x:Key="SeverityToGlyph" />
+    <conv:LogLevelToBrush x:Key="LogLevelToBrush" />
     <conv:BoolToDeltaBrush x:Key="BoolToDeltaBrush" />
     <conv:BoolToArrowGlyph x:Key="BoolToArrowGlyph" />
     <conv:RatioToGridLength x:Key="RatioToGridLength" />
@@ -70,6 +74,16 @@
     <!-- ============ Section card header ============ -->
     <Style x:Key="CardTitle" TargetType="TextBlock" BasedOn="{StaticResource H3}">
         <Setter Property="FontSize" Value="15" />
+    </Style>
+
+    <!-- ============ Settings-style rows ============ -->
+    <Style x:Key="RowLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="RowHint" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Margin" Value="0,2,0,0" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <!-- ============ Stat card ============ -->

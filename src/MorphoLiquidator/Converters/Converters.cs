@@ -95,7 +95,10 @@ public sealed class StringToBrush : IValueConverter
         if (value is string hex && !string.IsNullOrEmpty(hex))
         {
             try { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); }
-            catch { /* fall through */ }
+            catch (Exception ex) when (ex is FormatException or InvalidOperationException)
+            {
+                // bad hex from the feed, fall through to the default accent
+            }
         }
         return Palette.Accent;
     }
@@ -195,6 +198,51 @@ public sealed class FillStatusToText : IValueConverter
         FillStatus.Filled => "Filled",
         FillStatus.Pending => "Pending",
         _ => "Failed"
+    };
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+public sealed class SeverityToBrush : IValueConverter
+{
+    public object Convert(object value, Type t, object p, CultureInfo c) => value switch
+    {
+        AlertSeverity.Critical => Palette.Danger,
+        AlertSeverity.Warning => Palette.Warning,
+        _ => Palette.Accent
+    };
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+public sealed class SeverityToSoftBrush : IValueConverter
+{
+    public object Convert(object value, Type t, object p, CultureInfo c) => value switch
+    {
+        AlertSeverity.Critical => Palette.DangerSoft,
+        AlertSeverity.Warning => Palette.WarningSoft,
+        _ => new SolidColorBrush(Color.FromArgb(0x22, 0x4F, 0x7C, 0xFF))
+    };
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+public sealed class SeverityToGlyph : IValueConverter
+{
+    public object Convert(object value, Type t, object p, CultureInfo c) => value switch
+    {
+        AlertSeverity.Critical => "\uE783",
+        AlertSeverity.Warning => "\uE7BA",
+        _ => "\uE946"
+    };
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
+public sealed class LogLevelToBrush : IValueConverter
+{
+    public object Convert(object value, Type t, object p, CultureInfo c) => value switch
+    {
+        LogLevel.Error => Palette.Danger,
+        LogLevel.Warn => Palette.Warning,
+        LogLevel.Debug => Palette.Muted,
+        _ => new SolidColorBrush(Color.FromRgb(0x7D, 0xA6, 0xFF))
     };
     public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }

@@ -1,0 +1,115 @@
+<UserControl x:Class="MorphoLiquidator.Views.AnalyticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:MorphoLiquidator.Controls">
+    <Grid Background="{StaticResource BgBase}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24">
+
+                <!-- summary -->
+                <UniformGrid Columns="4" Margin="-7,0,-7,0">
+                    <Border Style="{StaticResource Card}" Margin="7" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="Cumulative P&amp;L" Style="{StaticResource Muted}" />
+                            <TextBlock Text="{Binding CumulativeProfit, Converter={StaticResource UsdFormat}, ConverterParameter=compact}"
+                                       FontFamily="{StaticResource MonoFont}" FontWeight="Bold" FontSize="22" Margin="0,6,0,0" Foreground="{StaticResource Success}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="7" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="Best day" Style="{StaticResource Muted}" />
+                            <TextBlock Text="{Binding BestDay, Converter={StaticResource UsdFormat}, ConverterParameter=compact}"
+                                       FontFamily="{StaticResource MonoFont}" FontWeight="Bold" FontSize="22" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="7" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="Avg / day" Style="{StaticResource Muted}" />
+                            <TextBlock Text="{Binding AvgPerDay, Converter={StaticResource UsdFormat}, ConverterParameter=compact}"
+                                       FontFamily="{StaticResource MonoFont}" FontWeight="Bold" FontSize="22" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="7" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="Total fills" Style="{StaticResource Muted}" />
+                            <TextBlock Text="{Binding TotalFills}" FontFamily="{StaticResource MonoFont}" FontWeight="Bold" FontSize="22" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- P&L area chart -->
+                <Border Style="{StaticResource Card}" Margin="0,18,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <StackPanel>
+                                <TextBlock Text="Net P&amp;L trend" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="Realized profit across the selected window" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <ListBox HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource ChipList}"
+                                     ItemsSource="{Binding Ranges}" SelectedItem="{Binding Range, Mode=TwoWay}" />
+                        </Grid>
+                        <Grid Grid.Row="1" Height="220" Margin="0,20,0,0">
+                            <!-- baseline grid -->
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" /><RowDefinition Height="*" /><RowDefinition Height="*" /><RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Border Grid.Row="0" BorderBrush="{StaticResource BorderSoft}" BorderThickness="0,0,0,1" />
+                                <Border Grid.Row="1" BorderBrush="{StaticResource BorderSoft}" BorderThickness="0,0,0,1" />
+                                <Border Grid.Row="2" BorderBrush="{StaticResource BorderSoft}" BorderThickness="0,0,0,1" />
+                            </Grid>
+                            <ctrl:Sparkline Values="{Binding ProfitValues}" Stroke="{StaticResource Accent}" AreaOpacity="0.22" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- liquidations by market -->
+                <Border Style="{StaticResource Card}" Margin="0,18,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0">
+                            <TextBlock Text="Liquidations by market" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="Fill count per market in the current window" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding LiquidationsByMarket}" Margin="0,24,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="6" Rows="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="6,0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="170" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Text="{Binding Value, Converter={StaticResource NumberFormat}}" TextAlignment="Center"
+                                                   FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" />
+                                        <Border Grid.Row="1" VerticalAlignment="Bottom" CornerRadius="6,6,0,0"
+                                                Height="{Binding Ratio, Converter={StaticResource RatioToHeight}, ConverterParameter=150}"
+                                                Background="{StaticResource AccentGradient}" MinHeight="4" />
+                                        <TextBlock Grid.Row="2" Text="{Binding Label}" TextAlignment="Center" Style="{StaticResource Muted}"
+                                                   FontSize="10.5" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ctrl:StateBlock IsLoading="{Binding IsLoading}" HasError="{Binding HasError}" IsEmpty="{Binding IsEmpty}"
+                         ErrorMessage="{Binding ErrorMessage}" EmptyMessage="No analytics available yet."
+                         RetryCommand="{Binding ReloadCommand}" />
+    </Grid>
+</UserControl>

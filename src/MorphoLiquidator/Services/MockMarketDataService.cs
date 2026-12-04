@@ -5,11 +5,17 @@ namespace MorphoLiquidator.Services;
 
 /// Local data feed used to drive the UI. Produces a realistic Base/Morpho-shaped
 /// dataset and simulates request latency. Swap this out for the live feed later.
+///
+/// Instances are stable: the same PositionItem/MarketItem objects are returned on
+/// every call and only their values are nudged, so the UI can update in place
+/// (no list rebuild / flicker) on background refreshes.
 public sealed class MockMarketDataService : IMarketDataService
 {
     private readonly Random _rng = new(20260214);
     private readonly List<MarketSeed> _marketSeeds;
     private readonly List<PositionSeed> _positionSeeds;
+    private readonly List<MarketItem> _markets;
+    private readonly List<PositionItem> _positions;
     private readonly ObservableCollection<ActivityItem> _activity = new();
 
     public FeedState State { get; set; } = FeedState.Normal;
@@ -17,7 +23,34 @@ public sealed class MockMarketDataService : IMarketDataService
     public MockMarketDataService()
     {
         _marketSeeds = BuildMarkets();
+        _markets = _marketSeeds.Select(s => new MarketItem
+        {
+            UniqueKey = s.Key,
+            CollateralSymbol = s.Collateral,
+            LoanSymbol = s.Loan,
+            Lltv = s.Lltv,
+            TotalSupplyUsd = s.Supply,
+            TotalBorrowUsd = s.Borrow,
+            SupplyApy = s.SupplyApy,
+            BorrowApy = s.BorrowApy,
+            LiquidityUsd = s.Supply - s.Borrow,
+            Accent = s.Accent
+        }).ToList();
+
         _positionSeeds = BuildPositions();
+        _positions = _positionSeeds.Select(s => new PositionItem
+        {
+            User = s.User,
+            Market = s.Market,
+            CollateralSymbol = s.Collateral,
+            BorrowSymbol = s.Loan,
+            Lltv = s.Lltv,
+            CollateralUsd = s.CollateralUsd,
+            BorrowUsd = s.BorrowUsd,
+            HealthFactor = s.HealthFactor,
+            Trend = Sparkline(14, s.HealthFactor < 1 ? -1 : s.HealthFactor < 1.15 ? 0 : 1)
+        }).ToList();
+
         SeedActivity();
     }
 
@@ -29,19 +62,17 @@ public sealed class MockMarketDataService : IMarketDataService
         ThrowIfError();
         if (State == FeedState.Empty) return Array.Empty<MarketItem>();
 
-        return _marketSeeds.Select(s => new MarketItem
+        for (var i = 0; i < _markets.Count; i++)
         {
-            UniqueKey = s.Key,
-            CollateralSymbol = s.Collateral,
-            LoanSymbol = s.Loan,
-            Lltv = s.Lltv,
-            TotalSupplyUsd = Jitter(s.Supply, 0.03),
-            TotalBorrowUsd = Jitter(s.Borrow, 0.04),
-            SupplyApy = Math.Round(Jitter(s.SupplyApy, 0.08), 3),
-            BorrowApy = Math.Round(Jitter(s.BorrowApy, 0.08), 3),
-            LiquidityUsd = Jitter(s.Supply - s.Borrow, 0.03),
-            Accent = s.Accent
-        }).ToList();
+            var m = _markets[i];
+            var s = _marketSeeds[i];
+            m.TotalSupplyUsd = Jitter(s.Supply, 0.02);
+            m.TotalBorrowUsd = Jitter(s.Borrow, 0.03);
+            m.LiquidityUsd = m.TotalSupplyUsd - m.TotalBorrowUsd;
+            m.SupplyApy = Math.Round(Jitter(s.SupplyApy, 0.06), 3);
+            m.BorrowApy = Math.Round(Jitter(s.BorrowApy, 0.06), 3);
+        }
+        return _markets;
     }
 
     public async Task<IReadOnlyList<PositionItem>> GetPositionsAsync(CancellationToken ct = default)
@@ -50,24 +81,16 @@ public sealed class MockMarketDataService : IMarketDataService
         ThrowIfError();
         if (State == FeedState.Empty) return Array.Empty<PositionItem>();
 
-        return _positionSeeds.Select(s =>
+        for (var i = 0; i < _positions.Count; i++)
         {
-            var borrow = Jitter(s.BorrowUsd, 0.05);
-            var collateral = Jitter(s.CollateralUsd, 0.03);
-            var hf = Math.Round(s.HealthFactor * (1 + (_rng.NextDouble() - 0.5) * 0.04), 4);
-            return new PositionItem
-            {
-                User = s.User,
-                Market = s.Market,
-                CollateralSymbol = s.Collateral,
-                CollateralUsd = collateral,
-                BorrowSymbol = s.Loan,
-                BorrowUsd = borrow,
-                Lltv = s.Lltv,
-                HealthFactor = hf,
-                Trend = Sparkline(14, hf < 1 ? -1 : hf < 1.15 ? 0 : 1)
-            };
-        }).OrderBy(p => p.HealthFactor).ToList();
+            var p = _positions[i];
+            var s = _positionSeeds[i];
+            // nudge around the seed so values drift but stay bounded
+            p.CollateralUsd = Jitter(s.CollateralUsd, 0.02);
+            p.BorrowUsd = Jitter(s.BorrowUsd, 0.03);
+            p.HealthFactor = Math.Round(s.HealthFactor * (1 + (_rng.NextDouble() - 0.5) * 0.03), 4);
+        }
+        return _positions;
     }
 
     public async Task<IReadOnlyList<ActivityItem>> GetActivityAsync(CancellationToken ct = default)
@@ -84,51 +107,39 @@ public sealed class MockMarketDataService : IMarketDataService
         ThrowIfError();
         if (State == FeedState.Empty) return Array.Empty<StatItem>();
 
-        var positions = _positionSeeds;
-        var liquidatable = positions.Count(p => p.HealthFactor < 1.0);
-        var atRisk = positions.Count(p => p.HealthFactor is >= 1.0 and < 1.15);
+        var liquidatable = _positions.Count(p => p.HealthFactor < 1.0);
+        var atRisk = _positions.Count(p => p.HealthFactor is >= 1.0 and < 1.15);
+        var netPnl = _activity.Where(a => a.Status == FillStatus.Filled).Sum(a => a.ProfitUsd);
 
         return new List<StatItem>
         {
             new()
             {
                 Label = "Positions monitored",
-                Value = positions.Count.ToString("N0"),
-                Delta = "+3 last hour",
-                DeltaPositive = true,
-                IconGlyph = "\uE8A9",
-                Accent = "#4F7CFF",
-                Sparkline = Sparkline(16, 1)
+                Value = _positions.Count.ToString("N0"),
+                Delta = "+3 last hour", DeltaPositive = true,
+                IconGlyph = "\uE8A9", Accent = "#4F7CFF", Sparkline = Sparkline(16, 1)
             },
             new()
             {
                 Label = "Liquidatable now",
                 Value = liquidatable.ToString(),
-                Delta = atRisk + " at risk",
-                DeltaPositive = false,
-                IconGlyph = "\uE945",
-                Accent = "#EF4444",
-                Sparkline = Sparkline(16, -1)
+                Delta = atRisk + " at risk", DeltaPositive = false,
+                IconGlyph = "\uE945", Accent = "#EF4444", Sparkline = Sparkline(16, -1)
             },
             new()
             {
                 Label = "Net P&L (24h)",
-                Value = "$" + _activity.Where(a => a.Status == FillStatus.Filled).Sum(a => a.ProfitUsd).ToString("N0"),
-                Delta = "+12.4%",
-                DeltaPositive = true,
-                IconGlyph = "\uE9F2",
-                Accent = "#22C55E",
-                Sparkline = Sparkline(16, 1)
+                Value = "$" + netPnl.ToString("N0"),
+                Delta = "+12.4%", DeltaPositive = true,
+                IconGlyph = "\uE9F2", Accent = "#22C55E", Sparkline = Sparkline(16, 1)
             },
             new()
             {
                 Label = "Fill success rate",
                 Value = "98.2%",
-                Delta = "-0.3%",
-                DeltaPositive = false,
-                IconGlyph = "\uEA18",
-                Accent = "#2DD4BF",
-                Sparkline = Sparkline(16, 0)
+                Delta = "-0.3%", DeltaPositive = false,
+                IconGlyph = "\uEA18", Accent = "#2DD4BF", Sparkline = Sparkline(16, 0)
             }
         };
     }
@@ -165,8 +176,7 @@ public sealed class MockMarketDataService : IMarketDataService
 
     public async Task<LiquidationResult> LiquidateAsync(PositionItem position, CancellationToken ct = default)
     {
-        // simulate the round-trip: submit -> inclusion -> confirmation
-        await Task.Delay(900, ct);
+        await Task.Delay(900, ct); // submit -> inclusion -> confirmation
         ThrowIfError();
 
         if (position.HealthFactor >= 1.0)
@@ -189,6 +199,14 @@ public sealed class MockMarketDataService : IMarketDataService
         };
         _activity.Insert(0, fill);
         while (_activity.Count > 40) _activity.RemoveAt(_activity.Count - 1);
+
+        // position is closed out once liquidated (keep seeds index-aligned)
+        var idx = _positions.IndexOf(position);
+        if (idx >= 0)
+        {
+            _positions.RemoveAt(idx);
+            _positionSeeds.RemoveAt(idx);
+        }
 
         return new LiquidationResult(true, fill.RepaidUsd, fill.SeizedUsd, fill.ProfitUsd,
             $"Liquidated {position.Market} · +${fill.ProfitUsd:N2}");
@@ -263,7 +281,6 @@ public sealed class MockMarketDataService : IMarketDataService
                 Status = i == 4 ? FillStatus.Failed : FillStatus.Filled
             });
         }
-        // newest first
         var sorted = _activity.OrderByDescending(a => a.Timestamp).ToList();
         _activity.Clear();
         foreach (var a in sorted) _activity.Add(a);

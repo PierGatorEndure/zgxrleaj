@@ -17,9 +17,11 @@ public partial class MarketItem : ObservableObject
     private double _lltv;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Utilization))]
     private double _totalSupplyUsd;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Utilization))]
     private double _totalBorrowUsd;
 
     [ObservableProperty]

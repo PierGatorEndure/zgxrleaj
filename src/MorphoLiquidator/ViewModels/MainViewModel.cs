@@ -13,6 +13,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ToastService _toasts;
     private readonly DispatcherTimer _refreshTimer;
     private readonly Dictionary<PageKey, PageViewModelBase> _pages = new();
+    private readonly HashSet<PageKey> _loaded = new();
 
     public ToastService Toasts => _toasts;
 
@@ -56,9 +57,9 @@ public partial class MainViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        Navigate(PageKey.Dashboard);
+        Navigate(PageKey.Dashboard);   // triggers the first (overlay) load
         _refreshTimer.Start();
-        await SafeLoadCurrent();
+        await Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -69,6 +70,15 @@ public partial class MainViewModel : ObservableObject
         CurrentPage = _pages[key];
         CurrentTitle = PageMeta.Title(key);
         CurrentSubtitle = PageMeta.Subtitle(key);
+        if (key == PageKey.Positions && _pages[key] is PositionsViewModel pv) pv.ApplyExternalSearch(SearchText);
+        _ = LoadPageAsync(key);
+    }
+
+    // first visit loads with the overlay; revisits refresh silently in place
+    private async Task LoadPageAsync(PageKey key)
+    {
+        var first = _loaded.Add(key);
+        await SafeLoadCurrent(silent: !first);
     }
 
     [RelayCommand]
@@ -78,7 +88,7 @@ public partial class MainViewModel : ObservableObject
     private async Task RefreshAllAsync()
     {
         _toasts.Show("Refreshing feed…", ToastKind.Info);
-        await SafeLoadCurrent();
+        await SafeLoadCurrent(silent: false);
     }
 
     [RelayCommand]
@@ -116,17 +126,20 @@ public partial class MainViewModel : ObservableObject
     private async Task TickAsync()
     {
         if (!AutoRefresh) return;
-        await SafeLoadCurrent();
+        await SafeLoadCurrent(silent: true);
     }
 
-    private async Task SafeLoadCurrent()
+    private async Task SafeLoadCurrent(bool silent)
     {
         if (CurrentPage is not PageViewModelBase vm) return;
-        IsSyncing = true;
-        ConnectionState = "Syncing…";
+        if (!silent)
+        {
+            IsSyncing = true;
+            ConnectionState = "Syncing…";
+        }
         try
         {
-            await vm.LoadAsync();
+            await vm.LoadAsync(silent);
             ConnectionState = AutoRefresh ? "Connected" : "Paused";
             LastUpdated = DateTime.Now.ToString("HH:mm:ss");
         }

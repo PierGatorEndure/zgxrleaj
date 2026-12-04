@@ -23,21 +23,28 @@ public partial class ActivityViewModel : PageViewModelBase
 
     public ActivityViewModel(IMarketDataService data, ToastService toasts) : base(data, toasts) { }
 
-    public override async Task LoadAsync()
+    public override async Task LoadAsync(bool silent = false)
     {
         await RunLoad(async () =>
         {
-            _all = (await Data.GetActivityAsync()).ToList();
+            var list = await Data.GetActivityAsync();
+            if (!silent)
+            {
+                _all = list.ToList();
+                ApplyFilter();
+                IsEmpty = Items.Count == 0;
+            }
+            else
+            {
+                IsEmpty = list.Count == 0;
+            }
 
             var filled = _all.Where(a => a.Status == FillStatus.Filled).ToList();
             TotalProfit = filled.Sum(a => a.ProfitUsd);
             FillCount = filled.Count;
             BestFill = _all.Count == 0 ? 0 : _all.Max(a => a.ProfitUsd);
             WinRate = _all.Count == 0 ? 0 : (double)filled.Count / _all.Count;
-
-            ApplyFilter();
-            IsEmpty = Items.Count == 0;
-        });
+        }, silent);
     }
 
     partial void OnStatusFilterChanged(string value) => ApplyFilter();

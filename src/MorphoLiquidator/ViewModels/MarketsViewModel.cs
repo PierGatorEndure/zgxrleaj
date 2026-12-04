@@ -19,15 +19,23 @@ public partial class MarketsViewModel : PageViewModelBase
 
     public MarketsViewModel(IMarketDataService data, ToastService toasts) : base(data, toasts) { }
 
-    public override async Task LoadAsync()
+    public override async Task LoadAsync(bool silent = false)
     {
         await RunLoad(async () =>
         {
-            _all = (await Data.GetMarketsAsync()).OrderByDescending(m => m.TotalSupplyUsd).ToList();
-            SelectedMarket ??= _all.FirstOrDefault();
-            ApplyFilter();
-            IsEmpty = Markets.Count == 0;
-        });
+            var list = await Data.GetMarketsAsync();
+            if (!silent)
+            {
+                _all = list.OrderByDescending(m => m.TotalSupplyUsd).ToList();
+                SelectedMarket ??= _all.FirstOrDefault();
+                ApplyFilter();
+                IsEmpty = Markets.Count == 0;
+            }
+            else
+            {
+                IsEmpty = list.Count == 0;
+            }
+        }, silent);
     }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();

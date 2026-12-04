@@ -32,7 +32,7 @@ public partial class SettingsViewModel : PageViewModelBase
         // settings page itself never shows empty/error chrome
     }
 
-    public override Task LoadAsync() => Task.CompletedTask;
+    public override Task LoadAsync(bool silent = false) => Task.CompletedTask;
 
     partial void OnForceEmptyFeedChanged(bool value)
     {

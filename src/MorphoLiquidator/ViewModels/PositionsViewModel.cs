@@ -27,18 +27,27 @@ public partial class PositionsViewModel : PageViewModelBase
 
     public PositionsViewModel(IMarketDataService data, ToastService toasts) : base(data, toasts) { }
 
-    public override async Task LoadAsync()
+    public override async Task LoadAsync(bool silent = false)
     {
         await RunLoad(async () =>
         {
-            _all = (await Data.GetPositionsAsync()).ToList();
+            var list = await Data.GetPositionsAsync();
+            if (!silent)
+            {
+                _all = list.ToList();
+                ApplyFilters();
+                IsEmpty = Positions.Count == 0;
+            }
+            else
+            {
+                IsEmpty = list.Count == 0;
+            }
+
             AllCount = _all.Count;
             LiquidatableCount = _all.Count(p => p.Status == PositionStatus.Liquidatable);
             AtRiskCount = _all.Count(p => p.Status == PositionStatus.AtRisk);
             HealthyCount = _all.Count(p => p.Status == PositionStatus.Healthy);
-            ApplyFilters();
-            IsEmpty = Positions.Count == 0;
-        });
+        }, silent);
     }
 
     public void ApplyExternalSearch(string text)

@@ -25,21 +25,22 @@ public partial class DashboardViewModel : PageViewModelBase
 
     public DashboardViewModel(IMarketDataService data, ToastService toasts) : base(data, toasts) { }
 
-    public override async Task LoadAsync()
+    public override async Task LoadAsync(bool silent = false)
     {
         await RunLoad(async () =>
         {
-            var stats = await Data.GetStatsAsync();
             var positions = await Data.GetPositionsAsync();
-            var activity = await Data.GetActivityAsync();
             var markets = await Data.GetMarketsAsync();
 
-            Stats.Replace(stats);
-            RecentActivity.Replace(activity.Take(6));
-            TopMarkets.Replace(markets.OrderByDescending(m => m.TotalSupplyUsd).Take(4));
-
-            var candidates = positions.Where(p => p.HealthFactor < 1.2).OrderBy(p => p.HealthFactor).Take(6);
-            Candidates.Replace(candidates);
+            if (!silent)
+            {
+                var stats = await Data.GetStatsAsync();
+                var activity = await Data.GetActivityAsync();
+                Stats.Replace(stats);
+                RecentActivity.Replace(activity.Take(6));
+                TopMarkets.Replace(markets.OrderByDescending(m => m.TotalSupplyUsd).Take(4));
+                Candidates.Replace(positions.Where(p => p.HealthFactor < 1.2).OrderBy(p => p.HealthFactor).Take(6));
+            }
 
             HealthyCount = positions.Count(p => p.Status == PositionStatus.Healthy);
             AtRiskCount = positions.Count(p => p.Status == PositionStatus.AtRisk);
@@ -51,8 +52,8 @@ public partial class DashboardViewModel : PageViewModelBase
             AtRiskRatio = (double)AtRiskCount / total;
             LiquidatableRatio = (double)LiquidatableCount / total;
 
-            IsEmpty = stats.Count == 0 && positions.Count == 0;
-        });
+            IsEmpty = silent ? positions.Count == 0 : Stats.Count == 0 && positions.Count == 0;
+        }, silent);
     }
 
     [RelayCommand]

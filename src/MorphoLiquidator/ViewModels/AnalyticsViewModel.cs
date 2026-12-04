@@ -22,8 +22,11 @@ public partial class AnalyticsViewModel : PageViewModelBase
 
     public AnalyticsViewModel(IMarketDataService data, ToastService toasts) : base(data, toasts) { }
 
-    public override async Task LoadAsync()
+    public override async Task LoadAsync(bool silent = false)
     {
+        // charts are redrawn wholesale; skip background refresh so they sit still
+        if (silent) return;
+
         await RunLoad(async () =>
         {
             var profit = await Data.GetProfitSeriesAsync();

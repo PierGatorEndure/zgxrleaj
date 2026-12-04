@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace MorphoLiquidator.Models;
@@ -25,6 +24,8 @@ public partial class PositionItem : ObservableObject
     private string _borrowSymbol = "USDC";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MaxBorrowUsd))]
+    [NotifyPropertyChangedFor(nameof(LiquidationMarginUsd))]
     private double _borrowUsd;
 
     [ObservableProperty]

@@ -22,12 +22,15 @@ public abstract partial class PageViewModelBase : ObservableObject
     }
 
     public abstract string Title { get; }
-    public abstract Task LoadAsync();
+
+    /// Loads page data. silent=true is used by background refresh: no loading
+    /// overlay, and collections are updated in place rather than rebuilt.
+    public abstract Task LoadAsync(bool silent = false);
 
     /// Runs a load body, guarding the shared loading/error flags.
-    protected async Task RunLoad(Func<Task> body)
+    protected async Task RunLoad(Func<Task> body, bool silent = false)
     {
-        IsLoading = true;
+        if (!silent) IsLoading = true;
         HasError = false;
         ErrorMessage = string.Empty;
         try
@@ -50,10 +53,10 @@ public abstract partial class PageViewModelBase : ObservableObject
         }
         finally
         {
-            IsLoading = false;
+            if (!silent) IsLoading = false;
         }
     }
 
     [RelayCommand]
-    private Task Reload() => LoadAsync();
+    private Task Reload() => LoadAsync(false);
 }

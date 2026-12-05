@@ -16,5 +16,8 @@ public interface IMarketDataService
     Task<IReadOnlyList<AnalyticsPoint>> GetProfitSeriesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<AnalyticsPoint>> GetLiquidationsByMarketAsync(CancellationToken ct = default);
 
+    /// Collateral price history for one market (charts on the market page).
+    Task<double[]> GetPriceSeriesAsync(string marketKey, CancellationToken ct = default);
+
     Task<LiquidationResult> LiquidateAsync(PositionItem position, CancellationToken ct = default);
 }

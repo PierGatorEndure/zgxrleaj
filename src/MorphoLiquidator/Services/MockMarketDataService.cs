@@ -174,6 +174,25 @@ public sealed class MockMarketDataService : IMarketDataService
         }).ToList();
     }
 
+    public async Task<double[]> GetPriceSeriesAsync(string marketKey, CancellationToken ct = default)
+    {
+        await SimulateLatency(ct);
+        ThrowIfError();
+        if (State == FeedState.Empty) return Array.Empty<double>();
+        // deterministic-ish walk per market so the chart is stable between opens
+        var seed = Math.Abs(marketKey.GetHashCode()) % 97;
+        var rng = new Random(seed + 11);
+        var pts = new double[48];
+        double v = 40 + rng.NextDouble() * 30;
+        for (var i = 0; i < pts.Length; i++)
+        {
+            v += (rng.NextDouble() - 0.48) * 6;
+            v = Math.Clamp(v, 8, 96);
+            pts[i] = v;
+        }
+        return pts;
+    }
+
     public async Task<LiquidationResult> LiquidateAsync(PositionItem position, CancellationToken ct = default)
     {
         await Task.Delay(900, ct); // submit -> inclusion -> confirmation

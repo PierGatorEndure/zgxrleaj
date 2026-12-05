@@ -15,6 +15,8 @@ public partial class SettingsViewModel : PageViewModelBase
     public double[] CeilingOptions { get; } = { 1.05, 1.10, 1.15, 1.20, 1.30, 1.50 };
 
     [ObservableProperty] private string _dataSource = "Live feed";
+    [ObservableProperty] private string _apiEndpoint = "https://blue-api.morpho.org/graphql";
+    [ObservableProperty] private string _rpcEndpoint = "https://mainnet.base.org";
     [ObservableProperty] private int _pollIntervalSeconds = 6;
     [ObservableProperty] private double _healthFactorCeiling = 1.15;
     [ObservableProperty] private string _strategy = "Balanced";
@@ -73,6 +75,8 @@ public partial class SettingsViewModel : PageViewModelBase
     private void Reset()
     {
         DataSource = "Live feed";
+        ApiEndpoint = "https://blue-api.morpho.org/graphql";
+        RpcEndpoint = "https://mainnet.base.org";
         PollIntervalSeconds = 6;
         HealthFactorCeiling = 1.15;
         Strategy = "Balanced";

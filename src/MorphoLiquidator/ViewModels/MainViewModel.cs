@@ -10,6 +10,7 @@ namespace MorphoLiquidator.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly IMarketDataService _data;
+    private readonly IAlertService _alerts;
     private readonly ToastService _toasts;
     private readonly DispatcherTimer _refreshTimer;
     private readonly Dictionary<PageKey, PageViewModelBase> _pages = new();
@@ -17,15 +18,30 @@ public partial class MainViewModel : ObservableObject
 
     public ToastService Toasts => _toasts;
 
-    public ObservableCollection<NavItemViewModel> NavItems { get; } = new()
+    // sidebar groups
+    public ObservableCollection<NavItemViewModel> MonitorNavItems { get; } = new()
     {
         new NavItemViewModel(PageKey.Dashboard, "Dashboard", "\uE80F"),
         new NavItemViewModel(PageKey.Positions, "Positions", "\uE8A9"),
         new NavItemViewModel(PageKey.Markets, "Markets", "\uE9D2"),
         new NavItemViewModel(PageKey.Activity, "Activity", "\uE9D5"),
         new NavItemViewModel(PageKey.Analytics, "Analytics", "\uE9F2"),
+    };
+
+    public ObservableCollection<NavItemViewModel> OpsNavItems { get; } = new()
+    {
+        new NavItemViewModel(PageKey.Alerts, "Alerts", "\uE7ED"),
+        new NavItemViewModel(PageKey.Execution, "Execution", "\uE91C"),
+    };
+
+    public ObservableCollection<NavItemViewModel> SystemNavItems { get; } = new()
+    {
+        new NavItemViewModel(PageKey.System, "System", "\uEA18"),
         new NavItemViewModel(PageKey.Settings, "Settings", "\uE713"),
     };
+
+    private IEnumerable<NavItemViewModel> AllNavItems =>
+        MonitorNavItems.Concat(OpsNavItems).Concat(SystemNavItems);
 
     [ObservableProperty] private object? _currentPage;
     [ObservableProperty] private string _currentTitle = "Dashboard";
@@ -35,22 +51,32 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isSyncing;
     [ObservableProperty] private string _connectionState = "Connected";
     [ObservableProperty] private string _lastUpdated = "—";
-    [ObservableProperty] private int _unreadNotifications = 2;
+    [ObservableProperty] private int _unreadNotifications;
     [ObservableProperty] private bool _autoRefresh = true;
     [ObservableProperty] private PageKey _selectedKey = PageKey.Dashboard;
 
-    public MainViewModel(IMarketDataService data, ToastService toasts)
+    public MainViewModel(IMarketDataService data, ToastService toasts,
+        IAlertService alerts, ISystemLog log, IWalletService wallet)
     {
         _data = data;
         _toasts = toasts;
+        _alerts = alerts;
 
         _pages[PageKey.Dashboard] = new DashboardViewModel(data, toasts);
         _pages[PageKey.Positions] = new PositionsViewModel(data, toasts);
         _pages[PageKey.Markets] = new MarketsViewModel(data, toasts);
         _pages[PageKey.Activity] = new ActivityViewModel(data, toasts);
         _pages[PageKey.Analytics] = new AnalyticsViewModel(data, toasts);
+        _pages[PageKey.Alerts] = new AlertsViewModel(data, toasts, alerts);
+        _pages[PageKey.Execution] = new ExecutionViewModel(data, toasts, wallet);
+        _pages[PageKey.System] = new SystemViewModel(data, toasts, log);
+        _pages[PageKey.MarketDetail] = new MarketDetailViewModel(data, toasts);
         _pages[PageKey.Settings] = new SettingsViewModel(data, toasts);
 
+        _alerts.AlertsChanged += SyncAlertBadge;
+        SyncAlertBadge();
+
+        // TODO: take the interval from settings once appsettings binding lands
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
         _refreshTimer.Tick += async (_, _) => await TickAsync();
     }
@@ -66,7 +92,7 @@ public partial class MainViewModel : ObservableObject
     private void Navigate(PageKey key)
     {
         SelectedKey = key;
-        foreach (var n in NavItems) n.IsSelected = n.Key == key;
+        foreach (var n in AllNavItems) n.IsSelected = n.Key == key;
         CurrentPage = _pages[key];
         CurrentTitle = PageMeta.Title(key);
         CurrentSubtitle = PageMeta.Subtitle(key);
@@ -74,11 +100,19 @@ public partial class MainViewModel : ObservableObject
         _ = LoadPageAsync(key);
     }
 
-    // first visit loads with the overlay; revisits refresh silently in place
-    private async Task LoadPageAsync(PageKey key)
+    /// Open one market's drill-down. Nav highlight stays on Markets.
+    [RelayCommand]
+    private void OpenMarket(MarketItem? market)
     {
-        var first = _loaded.Add(key);
-        await SafeLoadCurrent(silent: !first);
+        if (market is null) return;
+        var vm = (MarketDetailViewModel)_pages[PageKey.MarketDetail];
+        vm.Market = market;
+
+        SelectedKey = PageKey.MarketDetail;
+        CurrentPage = vm;
+        CurrentTitle = market.Pair;
+        CurrentSubtitle = "Market overview · Base · LLTV " + market.Lltv.ToString("0.0%");
+        _ = SafeLoadCurrent(silent: false);
     }
 
     [RelayCommand]
@@ -92,16 +126,16 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenNotifications()
-    {
-        UnreadNotifications = 0;
-        _toasts.Show("No new alerts", ToastKind.Info, "Notifications");
-    }
-
-    [RelayCommand]
     private void DismissToast(ToastItem? toast)
     {
         if (toast is not null) _toasts.Dismiss(toast);
+    }
+
+    // first visit loads with the overlay; revisits refresh silently in place
+    private async Task LoadPageAsync(PageKey key)
+    {
+        var first = _loaded.Add(key);
+        await SafeLoadCurrent(silent: !first);
     }
 
     partial void OnSelectedKeyChanged(PageKey value)
@@ -121,6 +155,13 @@ public partial class MainViewModel : ObservableObject
         if (value) _refreshTimer.Start();
         else _refreshTimer.Stop();
         ConnectionState = value ? "Connected" : "Paused";
+    }
+
+    private void SyncAlertBadge()
+    {
+        UnreadNotifications = _alerts.UnreadCount;
+        foreach (var n in OpsNavItems)
+            if (n.Key == PageKey.Alerts) n.Badge = _alerts.UnreadCount;
     }
 
     private async Task TickAsync()
@@ -162,6 +203,10 @@ public partial class MainViewModel : ObservableObject
             PageKey.Markets => "Markets",
             PageKey.Activity => "Activity",
             PageKey.Analytics => "Analytics",
+            PageKey.Alerts => "Alerts",
+            PageKey.Execution => "Execution",
+            PageKey.System => "System",
+            PageKey.MarketDetail => "Market",
             PageKey.Settings => "Settings",
             _ => ""
         };
@@ -173,6 +218,10 @@ public partial class MainViewModel : ObservableObject
             PageKey.Markets => "Morpho Blue markets on Base",
             PageKey.Activity => "Recent liquidations and fills",
             PageKey.Analytics => "Performance and volume over time",
+            PageKey.Alerts => "Candidate and execution alerts",
+            PageKey.Execution => "Wallet, gas and transaction flow",
+            PageKey.System => "Feed health and console output",
+            PageKey.MarketDetail => "Market overview",
             PageKey.Settings => "Feed, thresholds and preferences",
             _ => ""
         };

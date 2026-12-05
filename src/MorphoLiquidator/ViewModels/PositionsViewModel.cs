@@ -81,6 +81,8 @@ public partial class PositionsViewModel : PageViewModelBase
             _ => q
         };
 
+        // tried live re-sorting on every tick, rows kept jumping around while
+        // you were reading them. order only changes on explicit reloads now
         Positions.Replace(q.OrderBy(p => p.HealthFactor));
         IsEmpty = Positions.Count == 0;
     }

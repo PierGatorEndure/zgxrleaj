@@ -18,6 +18,18 @@
     <DataTemplate DataType="{x:Type vm:AnalyticsViewModel}">
         <views:AnalyticsView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AlertsViewModel}">
+        <views:AlertsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ExecutionViewModel}">
+        <views:ExecutionView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SystemViewModel}">
+        <views:SystemView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:MarketDetailViewModel}">
+        <views:MarketDetailView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
         <views:SettingsView />
     </DataTemplate>

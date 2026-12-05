@@ -12,7 +12,10 @@ public partial class App : Application
 
         IMarketDataService data = new MockMarketDataService();
         var toasts = new ToastService();
-        var vm = new MainViewModel(data, toasts);
+        IAlertService alerts = new MockAlertService();
+        ISystemLog log = new MockSystemLog();
+        IWalletService wallet = new MockWalletService();
+        var vm = new MainViewModel(data, toasts, alerts, log, wallet);
 
         var window = new MainWindow { DataContext = vm };
         MainWindow = window;

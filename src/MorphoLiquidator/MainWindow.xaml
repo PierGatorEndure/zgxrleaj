@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:vm="clr-namespace:MorphoLiquidator.ViewModels"
+        xmlns:models="clr-namespace:MorphoLiquidator.Models"
         mc:Ignorable="d"
         Title="Morpho Liquidator" Height="760" Width="1240" MinHeight="600" MinWidth="940"
         WindowStyle="None" ResizeMode="CanResize" Background="{StaticResource BgDeep}"
@@ -35,6 +36,12 @@
                                            FontWeight="SemiBold" FontSize="{StaticResource FontSizeBody}"
                                            Foreground="{StaticResource TextSecondary}" />
                             </StackPanel>
+                            <Border x:Name="badge" MinWidth="17" Height="17" CornerRadius="9" Background="{StaticResource Danger}"
+                                    Padding="4,0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
+                                    Visibility="{Binding Badge, Converter={StaticResource EmptyToVisibility}, ConverterParameter=Inverse}">
+                                <TextBlock Text="{Binding Badge}" FontSize="9.5" FontWeight="Bold" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -50,6 +57,7 @@
                             <DataTrigger Binding="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                                 <Setter TargetName="label" Property="Visibility" Value="Collapsed" />
                                 <Setter TargetName="glyph" Property="Margin" Value="0" />
+                                <Setter TargetName="badge" Property="Margin" Value="0,0,4,0" />
                             </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -102,7 +110,22 @@
 
                     <!-- Nav -->
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{Binding NavItems}" ItemTemplate="{StaticResource NavTemplate}" Margin="0,8" />
+                        <StackPanel Margin="0,8">
+                            <TextBlock Text="M O N I T O R" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}"
+                                       Margin="24,10,0,6"
+                                       Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
+                            <ItemsControl ItemsSource="{Binding MonitorNavItems}" ItemTemplate="{StaticResource NavTemplate}" />
+
+                            <TextBlock Text="O P E R A T I O N S" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}"
+                                       Margin="24,16,0,6"
+                                       Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
+                            <ItemsControl ItemsSource="{Binding OpsNavItems}" ItemTemplate="{StaticResource NavTemplate}" />
+
+                            <TextBlock Text="S Y S T E M" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}"
+                                       Margin="24,16,0,6"
+                                       Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}" />
+                            <ItemsControl ItemsSource="{Binding SystemNavItems}" ItemTemplate="{StaticResource NavTemplate}" />
+                        </StackPanel>
                     </ScrollViewer>
 
                     <!-- Footer / status -->
@@ -191,7 +214,9 @@
                             </Button>
 
                             <Grid Margin="2,0">
-                                <Button Style="{StaticResource IconButton}" Command="{Binding OpenNotificationsCommand}" ToolTip="Notifications">
+                                <Button Style="{StaticResource IconButton}" ToolTip="Alerts"
+                                        Command="{Binding NavigateCommand}"
+                                        CommandParameter="{x:Static models:PageKey.Alerts}">
                                     <TextBlock Text="{StaticResource IconBell}" FontFamily="Segoe MDL2 Assets" FontSize="15" />
                                 </Button>
                                 <Border MinWidth="16" Height="16" CornerRadius="8" Background="{StaticResource Danger}" Padding="4,0"

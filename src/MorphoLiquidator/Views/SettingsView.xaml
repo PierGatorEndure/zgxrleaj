@@ -1,16 +1,6 @@
 <UserControl x:Class="MorphoLiquidator.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <UserControl.Resources>
-        <Style x:Key="RowLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style x:Key="RowHint" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Margin" Value="0,2,0,0" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-    </UserControl.Resources>
 
     <Grid Background="{StaticResource BgBase}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -39,6 +29,30 @@
                                 <TextBlock Text="Seconds between feed refreshes." Style="{StaticResource RowHint}" />
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding PollOptions}" SelectedItem="{Binding PollIntervalSeconds, Mode=TwoWay}" />
+                        </Grid>
+
+                        <Border Height="1" Background="{StaticResource BorderSoft}" Margin="0,16" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="330" /></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="API endpoint" Style="{StaticResource RowLabel}" />
+                                <TextBlock Text="Morpho Blue GraphQL endpoint." Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                            <TextBox Grid.Column="1" Text="{Binding ApiEndpoint, UpdateSourceTrigger=LostFocus}" VerticalAlignment="Center"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="11.5" Padding="10,8" />
+                        </Grid>
+
+                        <Border Height="1" Background="{StaticResource BorderSoft}" Margin="0,16" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="330" /></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="RPC endpoint" Style="{StaticResource RowLabel}" />
+                                <TextBlock Text="Base JSON-RPC node used for on-chain reads." Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                            <TextBox Grid.Column="1" Text="{Binding RpcEndpoint, UpdateSourceTrigger=LostFocus}" VerticalAlignment="Center"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="11.5" Padding="10,8" />
                         </Grid>
                     </StackPanel>
                 </Border>

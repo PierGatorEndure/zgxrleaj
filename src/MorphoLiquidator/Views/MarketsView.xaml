@@ -35,7 +35,13 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Width="304" Style="{StaticResource CardHover}" Margin="8" Padding="18">
+                        <Border Width="304" Style="{StaticResource CardHover}" Margin="8" Padding="18" Cursor="Hand"
+                                ToolTip="Open market details">
+                            <Border.InputBindings>
+                                <MouseBinding MouseAction="LeftClick"
+                                              Command="{Binding DataContext.OpenMarketCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              CommandParameter="{Binding}" />
+                            </Border.InputBindings>
                             <StackPanel>
                                 <Grid>
                                     <StackPanel Orientation="Horizontal">
@@ -52,6 +58,11 @@
                                             </TextBlock>
                                         </StackPanel>
                                     </StackPanel>
+                                    <Border Width="26" Height="26" CornerRadius="8" Background="{StaticResource SurfaceHover}"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="{StaticResource IconChevronRight}" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                                   Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
                                 </Grid>
 
                                 <UniformGrid Columns="2" Margin="0,18,0,0">

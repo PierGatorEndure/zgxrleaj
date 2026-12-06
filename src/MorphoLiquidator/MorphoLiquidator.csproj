@@ -6,6 +6,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <Version>0.2.0</Version>
+    <Authors>codberg18</Authors>
+    <Product>Morpho Liquidator</Product>
+    <Description>Liquidation terminal for Morpho Blue on Base</Description>
   </PropertyGroup>
 
   <ItemGroup>
